@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini AI Studio - Lưu lịch sử & Quản lý Token</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --text-color: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --danger: #ef4444;
+            --danger-hover: #dc2626;
+            --border: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .sidebar {
+            width: 330px;
+            background-color: var(--panel-bg);
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            overflow-y: auto;
+        }
+
+        .sidebar h2 {
+            font-size: 1.15rem;
+            color: var(--accent);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 10px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        input[type="password"],
+        input[type="number"],
+        select {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border);
+            color: var(--text-color);
+            padding: 9px 10px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            outline: none;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--accent);
+        }
+
+        select:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .range-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+            cursor: pointer;
+        }
+
+        .hint {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            line-height: 1.35;
+        }
+
+        .clear-btn {
+            margin-top: auto;
+            background-color: transparent;
+            border: 1px solid var(--danger);
+            color: var(--danger);
+            padding: 10px;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .clear-btn:hover {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .main-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            gap: 15px;
+        }
+
+        .chat-box {
+            flex: 1;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 12px 16px;
+            border-radius: 8px;
+            line-height: 1.6;
+            font-size: 0.95rem;
+            word-wrap: break-word;
+        }
+
+        .user-msg {
+            background-color: var(--accent);
+            color: white;
+            align-self: flex-end;
+            white-space: pre-wrap;
+        }
+
+        .ai-msg {
+            background-color: var(--bg-color);
+            border: 1px solid var(--border);
+            align-self: flex-start;
+        }
+
+        .ai-msg pre {
+            background: #020617;
+            padding: 10px;
+            border-radius: 6px;
+            overflow-x: auto;
+            margin: 8px 0;
+        }
+        .ai-msg code {
+            font-family: Consolas, monospace;
+            font-size: 0.85rem;
+            color: #38bdf8;
+        }
+        .ai-msg p { margin-bottom: 8px; }
+        .ai-msg p:last-child { margin-bottom: 0; }
+        .ai-msg ul, .ai-msg ol { margin-left: 20px; margin-bottom: 8px; }
+
+        .meta-info {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 8px;
+            padding-top: 6px;
+            border-top: 1px dashed var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .token-badge {
+            background-color: #1e293b;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            color: #cbd5e1;
+        }
+
+        .input-container {
+            display: flex;
+            gap: 10px;
+        }
+
+        textarea {
+            flex: 1;
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border);
+            color: var(--text-color);
+            padding: 12px;
+            border-radius: 8px;
+            resize: none;
+            height: 70px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+
+        textarea:focus {
+            border-color: var(--accent);
+        }
+
+        .send-btn {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            padding: 0 24px;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .send-btn:hover {
+            background-color: var(--accent-hover);
+        }
+
+        .send-btn:disabled {
+            background-color: var(--border);
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <h2>Cấu hình Gemini API</h2>
+
+        <div class="form-group">
+            <label for="apiKey">Gemini API Key</label>
+            <input type="password" id="apiKey" placeholder="AIzaSy...">
+        </div>
+
+        <div class="form-group">
+            <label for="modelSelect">Mô hình ngôn ngữ (Model)</label>
+            <select id="modelSelect"></select>
+            <span class="hint" id="modelIdDisplay"></span>
+        </div>
+
+        <div class="form-group">
+            <label for="thinkingMode">Mức độ & Tốc độ suy luận</label>
+            <select id="thinkingMode">
+                <option value="0">Tắt suy luận (0 tokens - Nhanh nhất)</option>
+                <option value="1024" selected>Suy luận nhẹ (1,024 tokens - Cân bằng)</option>
+                <option value="8192">Suy luận sâu (8,192 tokens - Giải toán/Code)</option>
+                <option value="24576">Suy luận tối đa (24,576 tokens - Chậm, kỹ)</option>
+            </select>
+            <span class="hint" id="thinkingHint">Tự động bật/tắt tùy model.</span>
+        </div>
+
+        <div class="form-group">
+            <label for="maxTokens">Giới hạn Token đầu ra (Max Output)</label>
+            <input type="number" id="maxTokens" value="4096" min="64" max="65536" step="256">
+            <span class="hint">Giới hạn độ dài tối đa của câu trả lời (VD: 1024, 4096, 8192).</span>
+        </div>
+
+        <div class="form-group">
+            <label for="contextLimit">Bộ nhớ ngữ cảnh (Tối ưu tốc độ/token)</label>
+            <select id="contextLimit">
+                <option value="0">Không nhớ lịch sử (Chỉ gửi câu hiện tại)</option>
+                <option value="6">Nhớ 6 tin nhắn gần nhất (3 lượt hỏi-đáp)</option>
+                <option value="14" selected>Nhớ 14 tin nhắn gần nhất (7 lượt hỏi-đáp)</option>
+                <option value="30">Nhớ 30 tin nhắn gần nhất (15 lượt hỏi-đáp)</option>
+                <option value="999">Nhớ toàn bộ cuộc trò chuyện</option>
+            </select>
+            <span class="hint">Cắt bớt tin nhắn cũ khi gửi API giúp phản hồi nhanh và tốn ít token hơn.</span>
+        </div>
+
+        <div class="form-group">
+            <div class="range-header">
+                <label for="temperature">Độ sáng tạo (Temperature)</label>
+                <span id="tempValue">0.7</span>
+            </div>
+            <input type="range" id="temperature" min="0" max="2" step="0.1" value="0.7">
+        </div>
+
+        <button class="clear-btn" onclick="clearChatHistory()">Xóa lịch sử trò chuyện</button>
+    </div>
+
+    <div class="main-area">
+        <div class="chat-box" id="chatBox"></div>
+
+        <div class="input-container">
+            <textarea id="promptInput" placeholder="Nhập prompt của bạn tại đây... (Enter để gửi, Shift + Enter xuống dòng)"></textarea>
+            <button class="send-btn" id="sendBtn" onclick="sendPrompt()">Gửi</button>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // DANH SÁCH MODEL - TỰ DO CHỈNH SỬA TẠI ĐÂY
+        // =========================================================================
+        const MODELS_CONFIG = [
+            
+            { id: "gemini-3.1-flash-lite", name: "Gemini 3.1 Flash-Lite", thinking: true },
+            { id: "gemini-3.6-flash", name: "Gemini 3.6 Flash", thinking: true }
+        ];
+
+        const STORAGE_CHAT_KEY = 'gemini_chat_history_v1';
+        const STORAGE_API_KEY = 'gemini_api_key';
+
+        const apiKeyInput = document.getElementById('apiKey');
+        const modelSelect = document.getElementById('modelSelect');
+        const modelIdDisplay = document.getElementById('modelIdDisplay');
+        const thinkingMode = document.getElementById('thinkingMode');
+        const thinkingHint = document.getElementById('thinkingHint');
+        const maxTokensInput = document.getElementById('maxTokens');
+        const contextLimitSelect = document.getElementById('contextLimit');
+        const tempSlider = document.getElementById('temperature');
+        const tempValue = document.getElementById('tempValue');
+        const promptInput = document.getElementById('promptInput');
+        const chatBox = document.getElementById('chatBox');
+        const sendBtn = document.getElementById('sendBtn');
+
+        // Mảng lưu lịch sử chat: [{ role: 'user' | 'model', text: string, meta?: string }]
+        let chatHistory = [];
+
+        function initModels() {
+            modelSelect.innerHTML = '';
+            MODELS_CONFIG.forEach((m, index) => {
+                const option = document.createElement('option');
+                option.value = index;
+                option.textContent = m.name;
+                modelSelect.appendChild(option);
+            });
+            updateModelState();
+        }
+
+        function updateModelState() {
+            const selectedModel = MODELS_CONFIG[modelSelect.value];
+            if (!selectedModel) return;
+            modelIdDisplay.textContent = `ID gọi API: ${selectedModel.id}`;
+            if (selectedModel.thinking) {
+                thinkingMode.disabled = false;
+                thinkingHint.textContent = "Hỗ trợ chỉnh ngân sách token suy luận.";
+            } else {
+                thinkingMode.disabled = true;
+                thinkingHint.textContent = "Model này không hỗ trợ thinkingBudget.";
+            }
+        }
+
+        modelSelect.addEventListener('change', updateModelState);
+        initModels();
+
+        // Load API key
+        apiKeyInput.value = localStorage.getItem(STORAGE_API_KEY) || '';
+        apiKeyInput.addEventListener('change', () => {
+            localStorage.setItem(STORAGE_API_KEY, apiKeyInput.value.trim());
+        });
+
+        tempSlider.addEventListener('input', () => {
+            tempValue.textContent = tempSlider.value;
+        });
+
+        promptInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendPrompt();
+            }
+        });
+
+        // Render tin nhắn lên giao diện
+        function renderMessageToDOM(role, text, metaHtml = '') {
+            const msgDiv = document.createElement('div');
+            const isUser = role === 'user';
+            msgDiv.className = `message ${isUser ? 'user-msg' : 'ai-msg'}`;
+
+            if (isUser) {
+                msgDiv.textContent = text;
+            } else {
+                msgDiv.innerHTML = marked.parse(text);
+                if (metaHtml) {
+                    const metaDiv = document.createElement('div');
+                    metaDiv.className = 'meta-info';
+                    metaDiv.innerHTML = metaHtml;
+                    msgDiv.appendChild(metaDiv);
+                }
+            }
+
+            chatBox.appendChild(msgDiv);
+            chatBox.scrollTop = chatBox.scrollHeight;
+            return msgDiv;
+        }
+
+        // Lưu & tải lịch sử từ localStorage
+        function saveChatHistory() {
+            localStorage.setItem(STORAGE_CHAT_KEY, JSON.stringify(chatHistory));
+        }
+
+        function loadChatHistory() {
+            const saved = localStorage.getItem(STORAGE_CHAT_KEY);
+            if (saved) {
+                try {
+                    chatHistory = JSON.parse(saved);
+                } catch {
+                    chatHistory = [];
+                }
+            }
+
+            chatBox.innerHTML = '';
+            if (chatHistory.length === 0) {
+                renderMessageToDOM('model', 'Xin chào! Lịch sử trò chuyện sẽ được tự động lưu lại trên trình duyệt này. Hãy nhập **API Key** và bắt đầu đặt câu hỏi.');
+            } else {
+                chatHistory.forEach(item => renderMessageToDOM(item.role, item.text, item.meta || ''));
+            }
+        }
+
+        function clearChatHistory() {
+            if (!confirm('Bạn có chắc muốn xóa toàn bộ lịch sử trò chuyện không?')) return;
+            chatHistory = [];
+            localStorage.removeItem(STORAGE_CHAT_KEY);
+            loadChatHistory();
+        }
+
+        // Tạo mảng contents tối ưu (Sliding Window) gửi lên API
+        function buildOptimizedContents() {
+            const limit = parseInt(contextLimitSelect.value);
+            // Lấy toàn bộ lịch sử (bao gồm câu hỏi vừa thêm ở cuối)
+            let recentHistory = chatHistory;
+
+            if (limit === 0) {
+                // Chỉ lấy duy nhất câu hỏi cuối cùng
+                recentHistory = chatHistory.slice(-1);
+            } else if (recentHistory.length > limit) {
+                // Cắt lấy N tin nhắn gần nhất
+                recentHistory = recentHistory.slice(-limit);
+                // Đảm bảo hội thoại gửi lên API luôn bắt đầu bằng role 'user'
+                if (recentHistory[0].role !== 'user') {
+                    recentHistory = recentHistory.slice(1);
+                }
+            }
+
+            return recentHistory.map(msg => ({
+                role: msg.role,
+                parts: [{ text: msg.text }]
+            }));
+        }
+
+        async function sendPrompt() {
+            const apiKey = apiKeyInput.value.trim();
+            const prompt = promptInput.value.trim();
+            const selectedModel = MODELS_CONFIG[modelSelect.value];
+            const thinkingBudget = parseInt(thinkingMode.value);
+            const maxOutputTokens = parseInt(maxTokensInput.value) || 4096;
+            const temperature = parseFloat(tempSlider.value);
+
+            if (!apiKey) {
+                alert('Vui lòng nhập Gemini API Key!');
+                apiKeyInput.focus();
+                return;
+            }
+            if (!prompt || !selectedModel) return;
+
+            // 1. Lưu & hiển thị tin nhắn người dùng
+            chatHistory.push({ role: 'user', text: prompt });
+            saveChatHistory();
+            renderMessageToDOM('user', prompt);
+
+            promptInput.value = '';
+            sendBtn.disabled = true;
+            sendBtn.textContent = 'Đang xử lý...';
+
+            const loadingMsg = renderMessageToDOM('model', 'Đang suy nghĩ...');
+            const startTime = performance.now();
+
+            // 2. Xây dựng payload với lịch sử đã tối ưu và giới hạn token
+            const requestBody = {
+                contents: buildOptimizedContents(),
+                generationConfig: {
+                    temperature: temperature,
+                    maxOutputTokens: maxOutputTokens
+                }
+            };
+
+            if (selectedModel.thinking) {
+                requestBody.generationConfig.thinkingConfig = {
+                    thinkingBudget: thinkingBudget
+                };
+            }
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${selectedModel.id}:generateContent?key=${apiKey}`;
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(requestBody)
+                });
+
+                const data = await response.json();
+                const elapsedTime = ((performance.now() - startTime) / 1000).toFixed(2);
+
+                loadingMsg?.remove();
+
+                if (!response.ok) {
+                    // Xóa câu hỏi lỗi khỏi lịch sử gửi API để không làm hỏng ngữ cảnh lượt sau
+                    chatHistory.pop();
+                    saveChatHistory();
+                    const errDetail = data.error?.message || `HTTP ${response.status}`;
+                    throw new Error(`${errDetail} (Model: ${selectedModel.id})`);
+                }
+
+                const replyText = data.candidates?.[0]?.content?.parts?.[0]?.text || 'Không có phản hồi (có thể bị giới hạn Max Output Tokens quá thấp).';
+                
+                // 3. Lấy thông số Token từ usageMetadata
+                const usage = data.usageMetadata || {};
+                const promptTokens = usage.promptTokenCount ?? 0;
+                const outputTokens = usage.candidatesTokenCount ?? 0;
+                const thoughtTokens = usage.thoughtsTokenCount ?? 0;
+                const totalTokens = usage.totalTokenCount ?? (promptTokens + outputTokens + thoughtTokens);
+
+                const metaHtml = `
+                    <span class="token-badge">Model: ${selectedModel.id}</span>
+                    <span class="token-badge">Thời gian: ${elapsedTime}s</span>
+                    <span class="token-badge">Input: ${promptTokens} tok</span>
+                    ${thoughtTokens > 0 ? `<span class="token-badge">Thinking: ${thoughtTokens} tok</span>` : ''}
+                    <span class="token-badge">Output: ${outputTokens} / ${maxOutputTokens} tok</span>
+                    <span class="token-badge"><strong>Tổng: ${totalTokens} tok</strong></span>
+                `;
+
+                // 4. Lưu phản hồi của AI vào lịch sử & render
+                chatHistory.push({ role: 'model', text: replyText, meta: metaHtml });
+                saveChatHistory();
+                renderMessageToDOM('model', replyText, metaHtml);
+
+            } catch (error) {
+                loadingMsg?.remove();
+                renderMessageToDOM('model', `**Lỗi:** ${error.message}`);
+            } finally {
+                sendBtn.disabled = false;
+                sendBtn.textContent = 'Gửi';
+                promptInput.focus();
+            }
+        }
+
+        // Tải lịch sử ngay khi mở trang
+        loadChatHistory();
+    </script>
+</body>
+</html>
